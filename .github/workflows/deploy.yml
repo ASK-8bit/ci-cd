@@ -31,11 +31,11 @@ jobs:
             sudo yum install -y git
 
             # Clone repo if first time
-            if [ ! -d "$HOME/my-api" ]; then
-              git clone https://github.com/your-username/my-api.git
+            if [ ! -d "$HOME/ci-cd" ]; then
+              git clone https://github.com/your-username/ci-cd.git
             fi
 
-            cd ~/my-api
+            cd ~/ci-cd
 
             echo "📥 Pulling latest code..."
             git pull origin main
