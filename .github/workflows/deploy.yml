@@ -1,52 +1,36 @@
-name: CI/CD to EC2
+script: |
+  echo "🚀 Connected to EC2"
 
-on:
-  push:
-    branches:
-      - main
+  export GIT_TERMINAL_PROMPT=0
 
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
+  # Install Node.js if not installed
+  if ! command -v node &> /dev/null
+  then
+    curl -fsSL https://rpm.nodesource.com/setup_18.x | sudo bash -
+    sudo yum install -y nodejs
+  fi
 
-    steps:
-      - name: Deploy to EC2 via SSH
-        uses: appleboy/ssh-action@v0.1.6
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ec2-user
-          key: ${{ secrets.EC2_KEY }}
-          script: |
-            echo "🚀 Connected to EC2"
+  # Install git
+  sudo yum install -y git
 
-            # Install Node.js if not installed
-            if ! command -v node &> /dev/null
-            then
-              echo "Installing Node.js..."
-              curl -fsSL https://rpm.nodesource.com/setup_18.x | sudo bash -
-              sudo yum install -y nodejs
-            fi
+  # Remove broken repo if exists
+  if [ -d "$HOME/ci-cd" ]; then
+    echo "⚠️ Removing old repo..."
+    rm -rf ~/ci-cd
+  fi
 
-            # Install git if not installed
-            sudo yum install -y git
+  echo "📥 Cloning fresh repo..."
+  git clone https://github.com/ASK-8bit/ci-cd.git
 
-            # Clone repo if first time
-            if [ ! -d "$HOME/ci-cd" ]; then
-              git clone https://github.com/your-username/ci-cd.git
-            fi
+  cd ~/ci-cd || exit
 
-            cd ~/ci-cd
+  echo "📦 Installing dependencies..."
+  npm install
 
-            echo "📥 Pulling latest code..."
-            git pull origin main
+  echo "🔥 Stopping old app..."
+  pkill -f node || true
 
-            echo "📦 Installing dependencies..."
-            npm install
+  echo "🚀 Starting app..."
+  nohup node app.js > app.log 2>&1 &
 
-            echo "🔥 Stopping old app..."
-            pkill node || true
-
-            echo "🚀 Starting app..."
-            nohup node app.js > app.log 2>&1 &
-
-            echo "✅ Deployment successful!"
+  echo "✅ Deployment successful!"
