@@ -1,0 +1,52 @@
+name: CI/CD to EC2 (No PM2)
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy on EC2
+        uses: appleboy/ssh-action@v0.1.6
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_KEY }}
+          script: |
+            echo "🚀 Connected to EC2"
+
+            # Install Node if not installed
+            if ! command -v node &> /dev/null
+            then
+              echo "Installing Node.js..."
+              curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+              sudo apt-get install -y nodejs
+            fi
+
+            # Install git if not installed
+            sudo apt-get install -y git
+
+            # Clone repo if first time
+            if [ ! -d "$HOME/my-api" ]; then
+              git clone https://github.com/your-username/my-api.git
+            fi
+
+            cd ~/my-api
+
+            echo "📥 Pulling latest code..."
+            git pull origin main
+
+            echo "📦 Installing dependencies..."
+            npm install
+
+            echo "🔥 Killing old process (if any)..."
+            pkill node || true
+
+            echo "🚀 Starting app..."
+            nohup node app.js > app.log 2>&1 &
+
+            echo "✅ Deployment complete!"
